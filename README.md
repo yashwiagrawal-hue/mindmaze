@@ -12,11 +12,11 @@ A three-level arcade maze game set in a torch-lit lost temple. Find the hidden c
 - **Escape:** the exit opens once every crystal is found. Clear all 3 levels to win.
 - **Pause:** P or Esc.
 
-| Level | Crystals | Time | Hints | Robot guard |
-|---|---|---|---|---|
-| 1. The First Escape | 3 | 2:00 | 1 | Patrols a route, chases you if it spots you |
-| 2. The Robot Chase | 5 | 3:00 | 2 | Faster, always hunts you (shortest path) |
-| 3. The Final Escape | 10 | 5:00 | 3 | Fastest, predicts your route |
+| Level | Crystals | Time | Hints | Robot moves every | Robot guard |
+|---|---|---|---|---|---|
+| 1. The First Escape | 3 | 2:00 | 1 | 0.52 s | Patrols a route, hunts you by its own route if it spots you |
+| 2. The Robot Chase | 5 | 3:00 | 2 | 0.32 s | Flanks you and cuts you off at junctions |
+| 3. The Final Escape | 10 | 5:00 | 3 | 0.24 s | Plans further ahead to trap you |
 
 ## Running it
 
@@ -24,10 +24,12 @@ The whole game is one file with no build step. Open `index.html` in any modern b
 
 ## How the robot AI works
 
-The robot guard uses plain JavaScript rules and breadth-first search (BFS) path finding. No outside AI service is used.
+The robot guard uses plain JavaScript rules and path finding (breadth-first search and a weighted shortest-path search). No outside AI service is used.
 
-- **Level 1:** walks a fixed patrol route back and forth. If it sees you in a straight line within 5 boxes, it chases you, then returns to its route.
-- **Level 2:** takes the first step of the shortest path to you on every move.
-- **Level 3:** if your last 3 moves were in the same direction, it aims up to 3 boxes ahead of you to cut you off. Otherwise it chases you directly.
+The robot never simply follows in your footsteps. The last 8 boxes you walked through cost it extra, so it prefers its own route, coming round the other side of a loop to trap you. When it is within 2 boxes of you, it goes straight for you.
+
+- **Level 1:** walks a fixed patrol route back and forth. If it sees you in a straight line within 5 boxes, it hunts you by its own route, then returns to its patrol.
+- **Level 2:** hunts you all the time. It also looks up to 3 boxes ahead in the direction you are moving, to the next junction. If it can reach that spot about as fast as it can reach you, it heads there to cut you off.
+- **Level 3:** the same, but it looks up to 6 boxes ahead and moves fastest.
 
 Each level's maze is generated from a fixed seed, so the layout is the same every time. Crystal positions are random on every attempt.

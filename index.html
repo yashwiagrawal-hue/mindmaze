@@ -139,12 +139,12 @@ canvas{display:block;width:100%;height:100%}
 {
 /* ---------- Levels ---------- */
 const LEVELS = [
-  { name:'The First Escape', size:11, seed:7,  braid:.7,  speed:650, mode:'patrol',  crystals:3,  time:120, hints:1,
-    robot:'Patrols, chases if it spots you', next:'' },
-  { name:'The Robot Chase',  size:15, seed:21, braid:.4, speed:400, mode:'chase',   crystals:5,  time:180, hints:2,
-    robot:'Faster, always hunts you', next:'A bigger, trickier maze. The robot is faster and always hunts you down.' },
-  { name:'The Final Escape', size:19, seed:42, braid:.35, speed:300, mode:'predict', crystals:10, time:300, hints:3,
-    robot:'Fastest, predicts your route', next:'The most complex maze. The fastest robot yet, and it predicts your route. Change direction to shake it off.' }
+  { name:'The First Escape', size:11, seed:7,  braid:.7,  speed:520, mode:'patrol',  crystals:3,  time:120, hints:1,
+    robot:'Patrols, hunts you by its own route if it spots you', next:'' },
+  { name:'The Robot Chase',  size:15, seed:21, braid:.4, speed:320, mode:'chase',   crystals:5,  time:180, hints:2,
+    robot:'Faster, flanks you and cuts you off', next:'A bigger, trickier maze. The robot is faster, comes at you from its own direction and cuts you off at junctions.' },
+  { name:'The Final Escape', size:19, seed:42, braid:.35, speed:240, mode:'predict', crystals:10, time:300, hints:3,
+    robot:'Fastest, plans far ahead to trap you', next:'The most complex maze. The fastest robot yet. It reads where you are running and races ahead to trap you. Keep changing direction.' }
 ];
 const DIRS = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const KEYS = {ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
@@ -222,7 +222,7 @@ function loadLevel(i){
   const def=LEVELS[i], n=def.size;
   L = { def, n, grid:genMaze(n,def.seed,def.braid), P:{x:1,y:1}, R:{x:n-2,y:1}, E:{x:n-2,y:n-2},
         crystals:[], got:0, open:false, pi:0, pd:1, path:null, alert:0,
-        moves:[], lastMoveAt:0, held:null, q:[], lastMove:0, robotAt:0, freeze:0, resetAt:0, safe:0,
+        moves:[], trail:[], lastMoveAt:0, held:null, q:[], lastMove:0, robotAt:0, freeze:0, resetAt:0, safe:0,
         plan:[], target:null, msg:null, shake:0, flash:0, t0:0, left:def.time, eye:{x:0,y:0}, openAt:0,
         hints:def.hints, near:false, seenK:new Set([1*n+1]), lastTick:-1 };
   L.pl=ent(L.P); L.rb=ent(L.R);
@@ -282,13 +282,58 @@ function sees(r,p,max){
   for (let i=1;i<d;i++) if (wall(r.x+sx*i,r.y+sy*i)) return false;
   return true;
 }
+/* The robot never just trails the player. Cells the player walked through
+   recently cost extra, so it takes its own route round the other side of a
+   loop. From Level 2 it also heads for the junction the player is running
+   towards, to cut them off. */
+function route(from,to,avoid){
+  const n=L.n, N=n*n, K=(x,y)=>y*n+x, start=K(from.x,from.y), goal=K(to.x,to.y);
+  const dist=new Float64Array(N).fill(Infinity), prev=new Int32Array(N).fill(-1), done=new Uint8Array(N);
+  dist[start]=0;
+  for (;;){
+    let k=-1, best=Infinity;
+    for (let i=0;i<N;i++) if (!done[i] && dist[i]<best){ best=dist[i]; k=i; }
+    if (k<0) return [];
+    if (k===goal) break;
+    done[k]=1; const x=k%n, y=(k/n)|0;
+    for (const [dx,dy] of Object.values(DIRS)){
+      const nx=x+dx, ny=y+dy; if (wall(nx,ny)) continue;
+      const nk=K(nx,ny); if (done[nk]) continue;
+      const w=1+(nk!==goal && avoid.has(nk)?avoid.get(nk):0);
+      if (best+w<dist[nk]){ dist[nk]=best+w; prev[nk]=k; }
+    }
+  }
+  const path=[]; let c=goal; while (c!==start){ path.unshift([c%n,(c/n)|0]); c=prev[c]; } return path;
+}
+const exits=(x,y)=>Object.values(DIRS).filter(([dx,dy])=>!wall(x+dx,y+dy)).length;
+function ahead(p,dir,max){
+  const [dx,dy]=DIRS[dir]; let x=p.x, y=p.y;
+  for (let k=0;k<max;k++){ if (wall(x+dx,y+dy)) break; x+=dx; y+=dy; if (exits(x,y)>=3) break; }
+  return {x,y};
+}
+function hunt(now,cut){
+  const r=L.rb, p=L.pl, avoid=new Map(L.trail.map(k=>[k,2]));
+  const direct=bfs(r,p);
+  if (direct.length<=2) return {path:direct,mode:'chase'};
+  if (cut && now-L.lastMoveAt<1200){
+    const t=ahead(p,p.face,cut);
+    if ((t.x!==p.x||t.y!==p.y) && (t.x!==r.x||t.y!==r.y)){
+      const pt=route(r,t,avoid);
+      if (pt.length && pt.length<direct.length+2) return {path:pt,mode:'cut',target:t};
+    }
+  }
+  const pf=route(r,p,avoid);
+  if (!pf.length) return {path:direct,mode:'chase'};
+  const own=pf.some(([x,y])=>!direct.some(([a,b])=>a===x&&b===y));
+  return {path:pf,mode:own?'flank':'chase'};
+}
 function robotStep(now){
   const d=L.def, r=L.rb, p=L.pl; let next=null;
   L.target=null;
   if (d.mode==='patrol'){
     if (sees(r,p,5)){ if (!L.alert) sfx('spot'); L.alert=6; }
     if (L.alert>0){
-      L.alert--; L.plan=bfs(r,p); next=L.plan[0]; setAI('alert');
+      L.alert--; const h=hunt(now,0); L.plan=h.path; next=L.plan[0]; setAI(h.mode==='flank'?'flank':'alert');
     } else {
       const home=L.path[L.pi];
       if (r.x!==home[0] || r.y!==home[1]){
@@ -299,18 +344,9 @@ function robotStep(now){
       }
     }
   } else {
-    let path=bfs(r,p);
-    if (d.mode==='predict' && path.length>2 && now-L.lastMoveAt<900){
-      const m=L.moves, dir=m[m.length-1];
-      if (m.length>=3 && m.slice(-3).every(v=>v===dir)){
-        const [dx,dy]=DIRS[dir]; let tx=p.x, ty=p.y;
-        for (let k=0;k<3;k++){ if (wall(tx+dx,ty+dy)) break; tx+=dx; ty+=dy; }
-        if ((tx!==p.x||ty!==p.y) && (tx!==r.x||ty!==r.y)){
-          const alt=bfs(r,{x:tx,y:ty}); if (alt.length){ path=alt; L.target={x:tx,y:ty}; }
-        }
-      }
-    }
-    L.plan=path; next=path[0]; setAI(L.target?'predict':'chase');
+    const h=hunt(now,d.mode==='predict'?6:3);
+    if (h.target) L.target=h.target;
+    L.plan=h.path; next=h.path[0]; setAI(h.mode==='cut'?'predict':h.mode);
   }
   if (next){ r.face=faceOf(next[0]-r.x,next[1]-r.y); moveEnt(r,next[0],next[1],Math.min(d.speed*.8,320),now); }
   checkHit(now);
@@ -320,8 +356,9 @@ const AI_TEXT = {
   alert:['Robot guard: spotted you! Chasing','#ff5d4a'],
   return:['Robot guard: lost you, back to patrol','#ff8a5c'],
   idle:['Robot guard: waiting to start','#a9c2b8'],
-  chase:['Robot guard: hunting you (shortest path)','#ff5d4a'],
-  predict:['Robot guard: predicting your route!','#ffc857'],
+  chase:['Robot guard: closing in on you!','#ff5d4a'],
+  flank:['Robot guard: taking its own route to trap you','#ff5d4a'],
+  predict:['Robot guard: cutting you off ahead!','#ffc857'],
   stop:['Robot guard: powered down','#a9c2b8']
 };
 let aiNow='';
@@ -347,6 +384,7 @@ function tryMove(dir,now){
   moveEnt(p,nx,ny,MOVE_MS,now); L.lastMove=now; L.lastMoveAt=now;
   L.seenK.add(ny*L.n+nx);
   L.moves.push(dir); if (L.moves.length>3) L.moves.shift();
+  L.trail.push(p.y*L.n+p.x); if (L.trail.length>8) L.trail.shift();
   sfx('step');
   const c=L.crystals.find(c=>!c.got && c.x===nx && c.y===ny);
   if (c){
@@ -718,7 +756,7 @@ function drawPlayer(now){
 }
 function drawRobot(now){
   const r=L.rb, [x,y]=pos(r,now), cx=(x+.5)*cell, cy=(y+.5)*cell, s=cell*.66, t=now/1000;
-  const bob=Math.sin(t*6)*cell*.02, hot=L.target!=null||aiNow==='alert'||aiNow==='chase';
+  const bob=Math.sin(t*6)*cell*.02, hot=L.target!=null||aiNow==='alert'||aiNow==='chase'||aiNow==='flank';
   const dx=Math.sign(L.pl.x-r.x), dy=Math.sign(L.pl.y-r.y);
   L.eye.x+=(dx-L.eye.x)*.15; L.eye.y+=(dy-L.eye.y)*.15;
   ctx.save();
@@ -839,7 +877,7 @@ function frame(now){
       if (L.left<=0){ L.left=0; showTime(); timeUp(now); }
       else {
         if (L.resetAt && now>=L.resetAt){
-          L.resetAt=0; place(L.pl,L.P); place(L.rb,L.R); L.pi=0; L.pd=1; L.alert=0; L.moves=[]; L.plan=[]; L.target=null;
+          L.resetAt=0; place(L.pl,L.P); place(L.rb,L.R); L.pi=0; L.pd=1; L.alert=0; L.moves=[]; L.trail=[]; L.plan=[]; L.target=null;
           L.safe=L.freeze+600; L.robotAt=L.freeze+L.def.speed; scan();
         }
         if (now>=L.freeze){
