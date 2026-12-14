@@ -141,9 +141,9 @@ canvas{display:block;width:100%;height:100%}
 const LEVELS = [
   { name:'The First Escape', size:11, seed:7,  braid:.7,  speed:650, mode:'patrol',  crystals:3,  time:120, hints:1,
     robot:'Patrols, chases if it spots you', next:'' },
-  { name:'The Robot Chase',  size:15, seed:21, braid:.4, speed:500, mode:'chase',   crystals:5,  time:180, hints:2,
+  { name:'The Robot Chase',  size:15, seed:21, braid:.4, speed:400, mode:'chase',   crystals:5,  time:180, hints:2,
     robot:'Faster, always hunts you', next:'A bigger, trickier maze. The robot is faster and always hunts you down.' },
-  { name:'The Final Escape', size:19, seed:42, braid:.35, speed:400, mode:'predict', crystals:10, time:300, hints:3,
+  { name:'The Final Escape', size:19, seed:42, braid:.35, speed:300, mode:'predict', crystals:10, time:300, hints:3,
     robot:'Fastest, predicts your route', next:'The most complex maze. The fastest robot yet, and it predicts your route. Change direction to shake it off.' }
 ];
 const DIRS = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
