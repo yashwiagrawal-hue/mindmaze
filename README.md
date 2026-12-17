@@ -4,7 +4,7 @@ A three-level arcade maze game set in a torch-lit lost temple. Find the hidden c
 
 ## How to play
 
-- **Move:** arrow keys or WASD, one box per press. On phones, swipe or tap the on-screen pad.
+- **Move:** arrow keys or WASD, one box per press. On phones, swipe anywhere on the screen (up, down, left or right): one swipe moves one box. The phone layout fits the whole game on one screen, upright or sideways.
 - **Find hidden crystals:** they stay invisible until you walk right next to one. Your lantern pulses purple when one is close.
 - **Avoid the robot:** a touch costs a life. Lose all 3 lives and you lose.
 - **Beat the clock:** time left at the end of a level becomes bonus points.

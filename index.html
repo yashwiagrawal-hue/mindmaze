@@ -2,9 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1a17">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+/* phone/tablet layout: main pointer is a finger, or a mobile browser (incl. iPad, which reports as a Mac) */
+function mmTouchCheck(){
+  if (matchMedia('(pointer:coarse)').matches || matchMedia('(hover:none) and (any-pointer:coarse)').matches
+      || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints>1))
+    document.documentElement.classList.add('touch');
+}
+mmTouchCheck();
+</script>
 <title>MindMaze: The Great Escape</title>
-<meta name="claude:search" content="MindMaze: The Great Escape is a top-down arcade maze game in three timed levels. The player steers a lantern spirit with arrow keys, WASD, swipes or an on-screen pad to find hidden crystals and reach the exit while a robot guard patrols, chases and predicts their route. Limited hints reveal a crystal. Set in a torch-lit lost jungle temple at night: carved sandstone walls with moss and vines, glowing amethyst crystals, a golden lantern spirit, a bronze stone guardian robot and an ancient gate portal, in the spirit of classic maze chase games.">
+<meta name="claude:search" content="MindMaze: The Great Escape is a top-down arcade maze game in three timed levels. The player steers a lantern spirit with arrow keys, WASD or swipes on a phone to find hidden crystals and reach the exit while a robot guard patrols, chases and predicts their route. Limited hints reveal a crystal. Set in a torch-lit lost jungle temple at night: carved sandstone walls with moss and vines, glowing amethyst crystals, a golden lantern spirit, a bronze stone guardian robot and an ancient gate portal, in the spirit of classic maze chase games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -13,7 +26,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);background-image:radial-gradient(ellipse 80% 50% at 50% 0%,#1f4a3a 0%,transparent 70%),radial-gradient(ellipse 60% 40% at 50% 100%,#3a2412 0%,transparent 70%),repeating-linear-gradient(45deg,#ffffff04 0 2px,transparent 2px 22px),repeating-linear-gradient(-45deg,#ffffff04 0 2px,transparent 2px 22px);background-attachment:fixed;color:var(--ink);font:16px/1.5 'DM Sans',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+body{overscroll-behavior:none;-webkit-touch-callout:none}
 button:disabled{cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .app{max-width:700px;margin:0 auto;padding:12px 16px 22px;display:flex;flex-direction:column;gap:10px}
@@ -42,10 +56,10 @@ h1{margin:0;font:900 26px/1.05 'Cinzel',Georgia,serif;letter-spacing:1px;color:v
 #hTime.low{color:var(--bot);animation:blink 1s infinite}
 .board{position:relative;width:min(100%,max(300px,calc(100svh - 300px)));aspect-ratio:1;margin:0 auto;border-radius:16px;overflow:hidden;border:2px solid #8a5a2e;box-shadow:0 0 0 5px #2e1d0f,0 0 0 7px #6e4424,0 24px 60px #000000a0,0 0 90px #ffc85722;touch-action:none;background:#08120f}
 canvas{display:block;width:100%;height:100%}
-.ov{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:#06100dcc;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;overflow:auto}
+.ov{position:fixed;inset:0;z-index:5;display:flex;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#06100dcc;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s;overflow:auto}
 .ov.on{opacity:1;visibility:visible;transition:opacity .35s}
 .ov.solid{background:#0a1a17;background-image:radial-gradient(circle at 50% 42%,#ffc85733 0,transparent 38%),radial-gradient(ellipse 90% 60% at 50% 0%,#1f4a3a 0,transparent 70%),radial-gradient(ellipse 70% 50% at 50% 100%,#3a2412 0,transparent 70%),repeating-linear-gradient(45deg,#ffffff05 0 2px,transparent 2px 22px),repeating-linear-gradient(-45deg,#ffffff05 0 2px,transparent 2px 22px)}
-.card{width:min(100%,480px);text-align:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1);background:linear-gradient(180deg,#14302688,#0c1c1788);border:1px solid #2b4d3f;border-radius:22px;padding:22px 18px;box-shadow:0 20px 60px #00000080}
+.card{width:min(100%,480px);margin:auto;text-align:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1);background:linear-gradient(180deg,#14302688,#0c1c1788);border:1px solid #2b4d3f;border-radius:22px;padding:22px 18px;box-shadow:0 20px 60px #00000080}
 @keyframes pop{from{transform:scale(.92) translateY(10px);opacity:0}}
 .card h2{margin:0 0 6px;font:900 clamp(30px,7vw,44px)/1.1 'Cinzel',Georgia,serif;color:#fff3d6}
 .card .lead{margin:0 auto 14px;color:#dfe8e2;max-width:40ch}
@@ -83,13 +97,66 @@ canvas{display:block;width:100%;height:100%}
 @keyframes blink{50%{opacity:.4}}
 .ai label{display:flex;align-items:center;gap:8px;color:var(--dim);cursor:pointer;min-height:32px}
 .ai input{width:18px;height:18px;accent-color:#c98d52}
-.pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center}
-.pad button{border-radius:14px;border:1px solid #8a5a2e;background:linear-gradient(180deg,#5a3a1f,#3f2814);touch-action:none;display:grid;place-items:center}
-.pad button.down{background:#7a4f28}
-.pad svg{width:22px;height:22px;fill:#fff3d6}
-.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
 .keys{margin:0;text-align:center;font-size:13px;color:var(--dim)}
-@media (pointer:coarse){.pad{display:grid}.keys{display:none}.board{width:min(100%,max(280px,calc(100svh - 400px)))}}
+.tkeys{display:none;margin:0;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:13px;color:#e8cfa6}
+.tkeys svg{flex:none;width:20px;height:20px;fill:var(--gold)}
+.stage{display:contents}
+/* ---------- Phones and tablets: the whole game fits one screen, no scrolling ---------- */
+html.touch,html.touch body{height:100%;overflow:hidden}
+html.touch .app{height:100vh;height:100svh;height:100dvh;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:8px}
+html.touch .stage{display:grid;place-items:center;flex:1 1 0;min-height:0;container-type:size}
+html.touch .board{width:min(100%,max(220px,calc(100svh - 390px)));border-radius:12px}
+@supports (width:1cqmin){html.touch .board{width:calc(100cqmin - 16px)}}
+html.touch .app{touch-action:none}
+html.touch .keys{display:none}
+html.touch .tkeys{display:flex;padding:2px 0 4px}
+html.touch h1{font-size:22px}
+html.touch .tbtn{min-height:40px;padding:0 12px;font-size:13px}
+html.touch .mission{padding:6px 8px 6px 12px;border-radius:12px}
+html.touch .mission small{font-size:12px}
+html.touch .mission strong{font-size:14px}
+html.touch .hint{min-height:42px;padding:0 12px}
+html.touch .hud{gap:6px}
+html.touch .stat{padding:3px 8px;border-radius:12px}
+html.touch .stat small{font-size:11px;line-height:1.3}
+html.touch .stat b{font-size:16px}
+html.touch .ai{padding:2px 10px;font-size:12px;border-radius:12px}
+html.touch .ai label{min-height:30px}
+html.touch .go:hover,html.touch .tbtn:hover{transform:none}
+.ai .sh{display:none}
+html.touch .ai{flex-wrap:nowrap}
+html.touch .ai .now{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.touch .ai .now span:last-child{overflow:hidden;text-overflow:ellipsis}
+html.touch .ai label{flex:none}
+html.touch .ai .lg{display:none}
+html.touch .ai .sh{display:inline}
+/* short phones: give the maze every spare pixel */
+@media (max-height:700px){
+  html.touch .app{gap:6px}
+  html.touch h1{font-size:19px}
+  html.touch .tbtn{min-height:34px;padding:0 10px}
+  html.touch .mission strong{font-size:13px}
+  html.touch .hint{min-height:36px}
+  html.touch .stat small{display:none}
+  html.touch .stat{padding:4px 8px}
+  html.touch .tkeys{font-size:12px}
+}
+/* phone held sideways: maze on the left, controls on the right */
+@media (orientation:landscape) and (max-height:540px){
+  html.touch .app{max-width:none;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;grid-template-areas:"stage header" "stage mission" "stage hud" "stage ai" "stage tkeys";column-gap:16px;row-gap:6px}
+  html.touch header{grid-area:header}
+  html.touch .mission{grid-area:mission}
+  html.touch .hud{grid-area:hud}
+  html.touch .ai{grid-area:ai}
+  html.touch .tkeys{grid-area:tkeys;align-self:center;flex-direction:column;font-size:14px}
+  html.touch .tkeys svg{width:40px;height:40px}
+  html.touch .stage{grid-area:stage;width:calc(100svh - 20px);height:calc(100svh - 20px);width:calc(100dvh - 20px);height:calc(100dvh - 20px)}
+  html.touch .board{width:calc(100% - 16px)}
+  html.touch .card{padding:14px 12px}
+  html.touch .card h2.logo{font-size:clamp(44px,12vh,80px)}
+  html.touch .title{gap:14px}
+  html.touch .crest{width:64px;height:64px}
+}
 @media (max-width:560px){.hud{gap:6px}.stat{padding:6px 8px}.stat b{font-size:17px}.mission strong{font-size:15px}.rules{grid-template-columns:1fr}.hint span{display:none}.card{padding:18px 12px}}
 @media (prefers-reduced-motion:reduce){.card,.dot,.crest,#hTime.low{animation:none}}
 </style>
@@ -116,22 +183,19 @@ canvas{display:block;width:100%;height:100%}
     <div class="stat"><small>Score</small><b id="hScore">0</b></div>
   </section>
 
-  <div class="board" id="board">
-    <canvas id="cv" aria-label="Maze game board"></canvas>
+  <div class="stage">
+    <div class="board" id="board">
+      <canvas id="cv" aria-label="Maze game board"></canvas>
+    </div>
   </div>
 
   <div class="ai">
     <div class="now"><span class="dot" id="aiDot"></span><span id="aiText">Robot guard: on patrol</span></div>
-    <label><input type="checkbox" id="think" checked> Show robot thinking</label>
+    <label><input type="checkbox" id="think" checked> <span class="lg">Show robot thinking</span><span class="sh">Robot path</span></label>
   </div>
 
-  <div class="pad" id="pad">
-    <button class="u" data-d="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 5l8 10H4z"/></svg></button>
-    <button class="l" data-d="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M5 12l10-8v16z"/></svg></button>
-    <button class="d" data-d="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 19L4 9h16z"/></svg></button>
-    <button class="r" data-d="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M19 12L9 20V4z"/></svg></button>
-  </div>
   <p class="keys">Arrow keys or WASD: one press moves one box &middot; H for a hint &middot; P to pause</p>
+  <p class="tkeys"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4 4h-3v5h5V8l4 4-4 4v-3h-5v5h3l-4 4-4-4h3v-5H6v3l-4-4 4-4v3h5V6H8z"/></svg>Swipe anywhere to move &middot; one swipe = one box</p>
 </main>
 <div class="ov" id="ov"></div>
 
@@ -160,6 +224,7 @@ const G = { screen:'title', li:0, lives:3, score:0, startScore:0, best:+(load('m
 let L = null, W = 0, cell = 0, dpr = 1, maze = null, last = 0;
 const parts = [], pops = [];
 const later = (fn,ms) => { const r=G.run; setTimeout(()=>{ if (r===G.run) fn(); },ms); };
+const touchUI = () => document.documentElement.classList.contains('touch');
 const fmt = s => Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 
 /* ---------- Sound ---------- */
@@ -504,11 +569,11 @@ function rulesScreen(){
   show(`<div class="card">
     <h2>How to play</h2>
     <ul class="rules">
-      <li>${ICON.move}<span><b>Move</b>Arrow keys or WASD, one box per press. On phones, swipe or tap the pad.</span></li>
+      <li>${ICON.move}<span><b>Move</b>${touchUI()?'Swipe anywhere on the screen: up, down, left or right. One swipe moves one box.':'Arrow keys or WASD, one box per press. On phones, swipe up, down, left or right.'}</span></li>
       <li>${ICON.gem}<span><b>Find hidden crystals</b>They stay invisible until you walk right next to one. Your lantern pulses purple when one is close.</span></li>
       <li>${ICON.bot}<span><b>Avoid the robot</b>A touch costs a life. Lose all 3 lives and you lose.</span></li>
       <li>${ICON.clock}<span><b>Beat the clock</b>Find every crystal before time runs out. Time left becomes bonus points.</span></li>
-      <li>${ICON.hint}<span><b>Hints</b>Stuck? Tap Hint (or press H) to reveal one hidden crystal.</span></li>
+      <li>${ICON.hint}<span><b>Hints</b>Stuck? Tap Hint${touchUI()?'':' (or press H)'} to reveal one hidden crystal.</span></li>
       <li>${ICON.exit}<span><b>Escape</b>The exit opens once all crystals are found. Clear all 3 levels to win.</span></li>
     </ul>
     <table class="lvt"><thead><tr><th>Level</th><th>Crystals</th><th>Time</th><th>Hints</th><th>Robot</th></tr></thead><tbody>
@@ -915,23 +980,31 @@ addEventListener('keyup',e=>{ const d=KEYS[e.code]; if (d && L && L.held===d) L.
 addEventListener('blur',()=>{ if (L) L.held=null; pause(); });
 document.addEventListener('visibilitychange',()=>{ if (document.hidden) pause(); });
 
-const pad=$('pad');
-pad.addEventListener('pointerdown',e=>{
-  const b=e.target.closest('button'); if (!b) return; e.preventDefault(); audio();
-  pad.querySelectorAll('.down').forEach(x=>x.classList.remove('down')); b.classList.add('down');
-  if (G.screen==='play' && L.q.length<2) L.q.push(b.dataset.d);
-});
-['pointerup','pointercancel','pointerleave'].forEach(t=>pad.addEventListener(t,()=>{
-  pad.querySelectorAll('.down').forEach(b=>b.classList.remove('down')); if (L) L.held=null;
-}));
-pad.addEventListener('contextmenu',e=>e.preventDefault());
+/* Phones: swipe anywhere on the screen. Swipe up, down, left or right and the
+   lantern moves one box that way. The move fires as soon as the finger has
+   travelled far enough, so it feels instant; lift and swipe again for the next box. */
 let sw=null;
-board.addEventListener('pointerdown',e=>{ if (e.pointerType!=='mouse' && G.screen==='play') sw={x:e.clientX,y:e.clientY}; });
-board.addEventListener('pointerup',e=>{
-  if (!sw || G.screen!=='play') return; const dx=e.clientX-sw.x, dy=e.clientY-sw.y; sw=null;
-  if (Math.max(Math.abs(dx),Math.abs(dy))<20) return;
-  if (L.q.length<2) L.q.push(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
-});
+const SWIPE_PX=22;
+const toDir=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+function swipeMove(e){
+  if (!sw || sw.done || e.pointerId!==sw.id) return;
+  if (G.screen!=='play'){ sw=null; return; }
+  const dx=e.clientX-sw.x, dy=e.clientY-sw.y;
+  if (Math.max(Math.abs(dx),Math.abs(dy))<SWIPE_PX) return;
+  sw.done=true;
+  if (L.q.length<2) L.q.push(toDir(dx,dy));
+}
+addEventListener('pointerdown',e=>{
+  if (e.pointerType==='mouse') return;
+  if (e.pointerType==='touch') document.documentElement.classList.add('touch');
+  audio();
+  if (G.screen!=='play' || e.target.closest('button,input,label,.ov')){ sw=null; return; }
+  sw={x:e.clientX,y:e.clientY,id:e.pointerId,done:false};
+},{passive:true});
+addEventListener('pointermove',e=>swipeMove(e),{passive:true});
+addEventListener('pointerup',e=>{ swipeMove(e); if (sw && e.pointerId===sw.id) sw=null; },{passive:true});
+addEventListener('pointercancel',e=>{ if (sw && e.pointerId===sw.id) sw=null; },{passive:true});
+board.addEventListener('contextmenu',e=>e.preventDefault());
 
 $('hint').addEventListener('click',e=>{ e.currentTarget.blur(); useHint(); });
 $('mute').addEventListener('click',e=>{ e.currentTarget.blur(); muted=!muted; save('mm-mute',muted?'1':'0'); setMuteLabel(); audio(); if (!muted) sfx('click'); });
@@ -939,7 +1012,11 @@ $('pause').addEventListener('click',e=>{ e.currentTarget.blur(); G.screen==='pau
 $('think').checked = load('mm-think')!=='0';
 $('think').addEventListener('change',e=>{ save('mm-think',e.target.checked?'1':'0'); e.target.blur(); });
 
-const ro=new ResizeObserver(()=>resize()); ro.observe(board);
+if (typeof mmTouchCheck==='function'){
+  mmTouchCheck();
+  try { matchMedia('(pointer:coarse)').addEventListener('change',mmTouchCheck); } catch(e){}
+}
+const ro=new ResizeObserver(()=>{ if (typeof mmTouchCheck==='function') mmTouchCheck(); resize(); }); ro.observe(board);
 setMuteLabel();
 titleScreen();
 requestAnimationFrame(frame);
