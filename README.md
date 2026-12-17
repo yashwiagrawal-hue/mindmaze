@@ -14,9 +14,9 @@ A three-level arcade maze game set in a torch-lit lost temple. Find the hidden c
 
 | Level | Crystals | Time | Hints | Robot moves every | Robot guard |
 |---|---|---|---|---|---|
-| 1. The First Escape | 3 | 2:00 | 1 | 0.52 s | Patrols a route, hunts you by its own route if it spots you |
-| 2. The Robot Chase | 5 | 3:00 | 2 | 0.32 s | Flanks you and cuts you off at junctions |
-| 3. The Final Escape | 10 | 5:00 | 3 | 0.24 s | Plans further ahead to trap you |
+| 1. The First Escape | 3 | 2:00 | 1 | 0.52 s | Patrols a route; if it spots you, it races ahead to cut you off |
+| 2. The Robot Chase | 5 | 3:00 | 2 | 0.32 s | Never trails you: takes its own route to head you off |
+| 3. The Final Escape | 10 | 5:00 | 3 | 0.24 s | Fastest; reads where you are heading and ambushes you |
 
 ## Running it
 
@@ -26,10 +26,16 @@ The whole game is one file with no build step. Open `index.html` in any modern b
 
 The robot guard uses plain JavaScript rules and path finding (breadth-first search and a weighted shortest-path search). No outside AI service is used.
 
-The robot never simply follows in your footsteps. The last 8 boxes you walked through cost it extra, so it prefers its own route, coming round the other side of a loop to trap you. When it is within 2 boxes of you, it goes straight for you.
+The robot never follows in your footsteps. Each time it moves, it:
 
-- **Level 1:** walks a fixed patrol route back and forth. If it sees you in a straight line within 5 boxes, it hunts you by its own route, then returns to its patrol.
-- **Level 2:** hunts you all the time. It also looks up to 3 boxes ahead in the direction you are moving, to the next junction. If it can reach that spot about as fast as it can reach you, it heads there to cut you off.
-- **Level 3:** the same, but it looks up to 6 boxes ahead and moves fastest.
+1. Works out every box it can reach no later than you can. That area is its "territory".
+2. Picks the box on the edge of its territory that is closest to you, preferring boxes in front of where you are heading.
+3. Races there by its own route. The last 10 boxes you walked through are nearly off limits to it, so it comes round the other side of loops, heads you off at junctions and blocks the way out of dead ends.
+
+Only when it is right next to you (2 boxes or less) does it lunge straight at you. With "Show robot thinking" on, the dotted line shows its route and the gold crosshair shows the spot where it plans to cut you off.
+
+- **Level 1:** walks a fixed patrol route back and forth. If it sees you in a straight line within 5 boxes, it switches to intercepting you for a few moves, then returns to its patrol.
+- **Level 2:** intercepts you all the time, and moves faster.
+- **Level 3:** intercepts you all the time, moves fastest, and leans hardest on guessing where you are heading.
 
 Each level's maze is generated from a fixed seed, so the layout is the same every time. Crystal positions are random on every attempt.

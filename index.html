@@ -204,11 +204,11 @@ html.touch .ai .sh{display:inline}
 /* ---------- Levels ---------- */
 const LEVELS = [
   { name:'The First Escape', size:11, seed:7,  braid:.7,  speed:520, mode:'patrol',  crystals:3,  time:120, hints:1,
-    robot:'Patrols, hunts you by its own route if it spots you', next:'' },
+    robot:'Patrols; if it spots you, it races ahead to cut you off', next:'' },
   { name:'The Robot Chase',  size:15, seed:21, braid:.4, speed:320, mode:'chase',   crystals:5,  time:180, hints:2,
-    robot:'Faster, flanks you and cuts you off', next:'A bigger, trickier maze. The robot is faster, comes at you from its own direction and cuts you off at junctions.' },
+    robot:'Faster; never trails you, takes its own route to head you off', next:'A bigger, trickier maze. The robot is faster and never follows behind you: it takes its own route to get in front of you and block your way.' },
   { name:'The Final Escape', size:19, seed:42, braid:.35, speed:240, mode:'predict', crystals:10, time:300, hints:3,
-    robot:'Fastest, plans far ahead to trap you', next:'The most complex maze. The fastest robot yet. It reads where you are running and races ahead to trap you. Keep changing direction.' }
+    robot:'Fastest; reads where you are heading and ambushes you', next:'The most complex maze. The fastest robot yet. It reads where you are heading and races there by its own route to ambush you. Watch the gold crosshair and change direction.' }
 ];
 const DIRS = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const KEYS = {ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
@@ -370,23 +370,34 @@ function route(from,to,avoid){
   }
   const path=[]; let c=goal; while (c!==start){ path.unshift([c%n,(c/n)|0]); c=prev[c]; } return path;
 }
-const exits=(x,y)=>Object.values(DIRS).filter(([dx,dy])=>!wall(x+dx,y+dy)).length;
-function ahead(p,dir,max){
-  const [dx,dy]=DIRS[dir]; let x=p.x, y=p.y;
-  for (let k=0;k<max;k++){ if (wall(x+dx,y+dy)) break; x+=dx; y+=dy; if (exits(x,y)>=3) break; }
-  return {x,y};
-}
-function hunt(now,cut){
-  const r=L.rb, p=L.pl, avoid=new Map(L.trail.map(k=>[k,2]));
+/* Interceptor. The robot never runs along the player's trail. It works out
+   every cell it can reach no later than the player can (its "territory"),
+   then races to the edge of that territory closest to the player, preferring
+   cells in front of where the player is heading. So it heads the player off
+   at junctions, blocks the way out of dead ends and comes round the other
+   side of loops, and it closes in directly only when it is right next to them. */
+function hunt(now){
+  const r=L.rb, p=L.pl, n=L.n;
   const direct=bfs(r,p);
   if (direct.length<=2) return {path:direct,mode:'chase'};
-  if (cut && now-L.lastMoveAt<1200){
-    const t=ahead(p,p.face,cut);
-    if ((t.x!==p.x||t.y!==p.y) && (t.x!==r.x||t.y!==r.y)){
-      const pt=route(r,t,avoid);
-      if (pt.length && pt.length<direct.length+2) return {path:pt,mode:'cut',target:t};
-    }
+  const trail=new Set(L.trail), avoid=new Map(L.trail.map(k=>[k,40]));
+  const dR=distMap(r), dP=distMap(p);
+  const [fx,fy]=DIRS[p.face], dF=wall(p.x+fx,p.y+fy)?null:distMap({x:p.x+fx,y:p.y+fy});
+  const moving=now-L.lastMoveAt<1500;          // trust the heading only while the player is on the move
+  const behind=[1,2,3][G.li], pk=p.y*n+p.x, rk=r.y*n+r.x;
+  let best=-1, bs=Infinity;
+  for (const [k,pd] of dP){
+    if (k===pk || trail.has(k)) continue;
+    const rd=dR.get(k); if (rd===undefined || rd>pd) continue;
+    const ahead=moving && dF && dF.get(k)<pd;
+    const s=pd+(ahead?0:behind)+rd*.05;
+    if (s<bs){ bs=s; best=k; }
   }
+  if (best>=0 && best!==rk){
+    const t={x:best%n,y:(best/n)|0}, pt=route(r,t,avoid);
+    if (pt.length) return {path:pt,mode:'cut',target:t};
+  }
+  // standing on the cut-off point already: close in, but still not along the player's trail
   const pf=route(r,p,avoid);
   if (!pf.length) return {path:direct,mode:'chase'};
   const own=pf.some(([x,y])=>!direct.some(([a,b])=>a===x&&b===y));
@@ -398,7 +409,8 @@ function robotStep(now){
   if (d.mode==='patrol'){
     if (sees(r,p,5)){ if (!L.alert) sfx('spot'); L.alert=6; }
     if (L.alert>0){
-      L.alert--; const h=hunt(now,0); L.plan=h.path; next=L.plan[0]; setAI(h.mode==='flank'?'flank':'alert');
+      L.alert--; const h=hunt(now); if (h.target) L.target=h.target;
+      L.plan=h.path; next=L.plan[0]; setAI(h.mode==='cut'?'predict':h.mode==='flank'?'flank':'alert');
     } else {
       const home=L.path[L.pi];
       if (r.x!==home[0] || r.y!==home[1]){
@@ -409,7 +421,7 @@ function robotStep(now){
       }
     }
   } else {
-    const h=hunt(now,d.mode==='predict'?6:3);
+    const h=hunt(now);
     if (h.target) L.target=h.target;
     L.plan=h.path; next=h.path[0]; setAI(h.mode==='cut'?'predict':h.mode);
   }
@@ -423,7 +435,7 @@ const AI_TEXT = {
   idle:['Robot guard: waiting to start','#a9c2b8'],
   chase:['Robot guard: closing in on you!','#ff5d4a'],
   flank:['Robot guard: taking its own route to trap you','#ff5d4a'],
-  predict:['Robot guard: cutting you off ahead!','#ffc857'],
+  predict:['Robot guard: racing ahead to cut you off!','#ffc857'],
   stop:['Robot guard: powered down','#a9c2b8']
 };
 let aiNow='';
@@ -449,7 +461,7 @@ function tryMove(dir,now){
   moveEnt(p,nx,ny,MOVE_MS,now); L.lastMove=now; L.lastMoveAt=now;
   L.seenK.add(ny*L.n+nx);
   L.moves.push(dir); if (L.moves.length>3) L.moves.shift();
-  L.trail.push(p.y*L.n+p.x); if (L.trail.length>8) L.trail.shift();
+  L.trail.push(p.y*L.n+p.x); if (L.trail.length>10) L.trail.shift();
   sfx('step');
   const c=L.crystals.find(c=>!c.got && c.x===nx && c.y===ny);
   if (c){
@@ -539,7 +551,7 @@ function win(){
     <p class="sub">All 3 levels complete</p>
     <h2>You win!</h2><p class="sub">You escaped the MindMaze</p>
     <div class="big">${G.score}</div><p class="sub">final score${nb?' &middot; new best!':''}</p>
-    <p class="lead">You beat the patrol, the chase and the route-guessing robot.</p>
+    <p class="lead">You outsmarted the patrol, the interceptor and the ambusher.</p>
     <div class="btns"><button class="go" data-act="restart">Play again</button></div>${bestLine()}</div>`);
 }
 function gameOver(why){
